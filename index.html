@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contadores TGT Toledo</title>
+<meta name="theme-color" content="#002C5F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Contadores Toledo">
+<style>
+:root{--blue:#002C5F;--green:#00C46B;--red:#F53F5B;--yellow:#FFDC41;--turq:#2494A2;--dgray:#4D4F53;--mgray:#ADAFAF;--lgray:#E0E1DD;--black:#262729}
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:var(--black);font-family:Calibri,'Segoe UI',-apple-system,Roboto,sans-serif;font-size:17px}
+header{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;flex:1;line-height:1.15;min-width:0}
+header small{display:block;font-weight:normal;opacity:.85;font-size:13px}
+header .logo{height:22px;width:auto}
+@media (max-width:380px){header .logo{height:16px}header h1{font-size:14px}}
+.btn-link{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:6px;padding:6px 10px;font-size:14px}
+.badge{background:var(--yellow);color:var(--black);border-radius:12px;padding:2px 9px;font-size:13px;font-weight:bold}
+nav{display:flex;border-bottom:1px solid var(--mgray);background:#fff;overflow-x:auto}
+nav button{flex:1;border:none;background:none;padding:13px 6px;font-size:15px;color:var(--dgray);border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--blue);font-weight:bold;border-bottom-color:var(--green)}
+main{max-width:680px;margin:0 auto;padding:14px 14px calc(40px + env(safe-area-inset-bottom))}
+.hidden{display:none!important}
+fieldset{border:1px solid var(--mgray);border-radius:10px;padding:8px 12px 2px;margin:0 0 14px;min-width:0}
+legend{color:var(--blue);font-weight:bold;padding:0 6px}
+label{display:block;font-size:15px;color:var(--dgray);margin:6px 0 3px}
+label b{color:var(--black)}
+input,textarea,select{width:100%;font-size:19px;padding:10px 12px;border:1px solid var(--mgray);border-radius:8px;background:#fff;color:var(--black);font-family:inherit}
+input:focus{outline:2px solid var(--green);border-color:var(--green)}
+input[type=date],input[type=month],input[type=time]{-webkit-appearance:none;appearance:none;min-height:48px;font-size:17px;display:block;min-width:0}
+input[type=checkbox]{width:auto;transform:scale(1.4);margin:0 10px 0 4px;vertical-align:middle}
+.chk{display:flex;align-items:center;font-size:16px;color:var(--black);margin:8px 0}
+.ayuda{font-size:13px;color:var(--dgray);min-height:16px;margin:2px 0 8px}
+.campo.am input{border:2px solid #e0b800;background:#FFF59D}
+.campo.am .ayuda{color:#7a5c00;font-weight:bold}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.row>*{min-width:0}
+@media (max-width:359px){.row{grid-template-columns:1fr}}
+.btn{display:block;width:100%;border:none;border-radius:10px;padding:15px;font-size:18px;font-weight:bold;cursor:pointer;margin:8px 0}
+.btn-primary{background:var(--green);color:#fff}
+.btn-secondary{background:#fff;color:var(--blue);border:2px solid var(--blue)}
+.btn-danger{background:#fff;color:var(--red);border:2px solid var(--red)}
+.btn:disabled{opacity:.5}
+.aviso{border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+.aviso.info{background:#e8f5f7;border-left:4px solid var(--turq)}
+.aviso.ok{background:#e6f9f0;border-left:4px solid var(--green)}
+.aviso.err{background:#fff0f2;border-left:4px solid var(--red)}
+.aviso.warn{background:#FFF8D6;border-left:4px solid var(--yellow)}
+.aviso ul{margin:6px 0 0 18px;padding:0}
+.tabla{overflow-x:auto;border:1px solid var(--lgray);border-radius:8px}
+table{border-collapse:collapse;font-size:13px;white-space:nowrap}
+th{background:var(--blue);color:#fff;padding:6px 8px;text-align:right;position:sticky;top:0}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1}
+th:first-child{background:var(--blue)}
+td{padding:6px 8px;border-bottom:1px solid var(--lgray);text-align:right}
+td.am{background:#FFF59D}
+tr.dom td{color:var(--mgray)}
+tr.clic{cursor:pointer}
+.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.sub button{flex:1;min-width:110px;border:1px solid var(--blue);background:#fff;color:var(--blue);border-radius:8px;padding:9px 6px;font-size:14px}
+.sub button.on{background:var(--blue);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:20;padding:16px}
+.modal>div{background:#fff;border-radius:12px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:16px}
+.logo-login{width:190px;display:block;margin:6px 0 16px}
+.pie{font-size:12px;color:var(--mgray);text-align:center;margin-top:20px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 16px;border-radius:8px;z-index:30;font-size:15px}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="logo-quant-blanco.png" alt="Quant">
+  <h1>Contadores TGT Toledo<small id="hUsuario">Quant Maintenance</small></h1>
+  <span id="hPend" class="badge hidden"></span>
+  <button id="bSalir" class="btn-link hidden">Salir</button>
+</header>
+
+<!-- LOGIN -->
+<main id="vLogin" class="hidden">
+  <img class="logo-login" src="logo-quant.svg" alt="Quant">
+  <h2 style="color:var(--blue);margin:0 0 10px">Iniciar sesión</h2>
+  <div id="demoAviso" class="aviso info hidden">Modo DEMO: los datos sólo se guardan en este dispositivo. Use <b>tecnico@demo</b> o <b>supervisor@demo</b> (cualquier contraseña).</div>
+  <label>Correo electrónico</label><input id="lEmail" type="email" autocomplete="username" inputmode="email">
+  <label>Contraseña</label><input id="lPass" type="password" autocomplete="current-password">
+  <div id="lMsg"></div>
+  <button id="bEntrar" class="btn btn-primary">Entrar</button>
+  <button id="bOlvido" class="btn btn-secondary">He olvidado la contraseña</button>
+</main>
+
+<div id="vApp" class="hidden">
+<nav>
+  <button data-v="vForm" class="on">Lectura</button>
+  <button data-v="vHist">Historial</button>
+  <button data-v="vSup" class="sup hidden">Supervisor</button>
+</nav>
+
+<!-- FORMULARIO -->
+<main id="vForm">
+  <div class="row">
+    <div><label>Fecha</label><input id="fFecha" type="date"></div>
+    <div><label>Día</label><input id="fDia" disabled></div>
+  </div>
+  <div id="fEstado" style="margin-top:10px"></div>
+  <div id="fCampos"></div>
+  <fieldset><legend>Datos del registro</legend>
+    <div class="row">
+      <div><label>Hora</label><input id="fHora" type="time"></div>
+      <div><label>Responsable</label><input id="fResp"></div>
+    </div>
+    <div class="ayuda"></div>
+  </fieldset>
+  <div id="fResumen"></div>
+  <button id="bGuardar" class="btn btn-primary">Guardar lectura</button>
+  <button id="bLimpiar" class="btn btn-secondary">Limpiar formulario</button>
+  <p class="pie">Los campos en amarillo tienen un valor poco habitual. Revíselo; si es correcto, puede guardarlo igualmente.</p>
+</main>
+
+<!-- HISTORIAL -->
+<main id="vHist" class="hidden">
+  <label>Mes</label><input id="hMes" type="month">
+  <div id="hResumen" style="margin:10px 0"></div>
+  <div class="tabla" id="hTabla"></div>
+  <p class="pie">Pulse una fila para abrirla en el formulario. Celdas amarillas = valor destacado.</p>
+</main>
+
+<!-- SUPERVISOR -->
+<main id="vSup" class="hidden">
+  <div class="sub">
+    <button data-s="sSis" class="on">Datos de sistema</button>
+    <button data-s="sMes">Datos mensuales</button>
+    <button data-s="sExp">Exportar Excel</button>
+    <button data-s="sImp">Importar Excel</button>
+    <button data-s="sUsu">Usuarios</button>
+  </div>
+
+  <section id="sSis">
+    <div class="aviso info">Datos que no están en la hoja de papel (SCADA, analizadores, Iberdrola). Se pueden rellenar también domingos.</div>
+    <div class="row">
+      <div><label>Fecha</label><input id="sFecha" type="date"></div>
+      <div><label>Día</label><input id="sDia" disabled></div>
+    </div>
+    <div id="sCampos" style="margin-top:10px"></div>
+    <button id="bGuardarSis" class="btn btn-primary">Guardar datos de sistema</button>
+  </section>
+
+  <section id="sMes" class="hidden">
+    <div class="aviso info">Datos de producción y consumo que se rellenan una vez al mes (hojas «Utilidades anual LT/LG»).</div>
+    <label>Mes</label><input id="mMes" type="month">
+    <div id="mCampos" style="margin-top:10px"></div>
+    <button id="bGuardarMes" class="btn btn-primary">Guardar datos del mes</button>
+  </section>
+
+  <section id="sExp" class="hidden">
+    <div class="aviso info">
+      <b>Cómo funciona:</b> seleccione el mes y el <b>Excel del mes anterior</b> (abierto y guardado en Excel al menos una vez). La app rellena la hoja «contadores», pasa a valores el mes anterior en las hojas anuales (como hacía la macro «Actualizar») y descarga el Excel del mes.<br>
+      Para <b>enero</b>, seleccione la plantilla del año nuevo (contadores!K1 = enero).
+    </div>
+    <label>Mes a exportar</label><input id="eMes" type="month">
+    <label>Excel base (.xlsm)</label><input id="eBase" type="file" accept=".xlsm,.xlsx">
+    <label class="chk"><input id="eCorr" type="checkbox" checked>Corregir errores detectados en la plantilla</label>
+    <button id="bExportar" class="btn btn-primary">Generar Excel del mes</button>
+    <div id="eInforme"></div>
+  </section>
+
+  <section id="sImp" class="hidden">
+    <div class="aviso info">Carga en la base de datos las lecturas de Excel mensuales ya existentes (por ejemplo, todo 2026). Sirve como referencia para las reglas de validación. Puede seleccionar varios archivos a la vez.</div>
+    <label>Excel mensuales (.xlsm)</label><input id="iArch" type="file" accept=".xlsm,.xlsx" multiple>
+    <label class="chk"><input id="iSobre" type="checkbox">Sobrescribir días que ya existen en la base de datos</label>
+    <button id="bImportar" class="btn btn-primary">Importar</button>
+    <div id="iInforme"></div>
+  </section>
+
+  <section id="sUsu" class="hidden">
+    <div class="aviso info">1) Cree la cuenta en Firebase → Authentication → Users → <b>Add user</b>.<br>2) Añada aquí su correo (uno por línea) y pulse Guardar. Sin este paso el usuario no puede leer ni guardar.</div>
+    <label>Supervisores</label><textarea id="uSup" rows="3"></textarea>
+    <label>Técnicos</label><textarea id="uTec" rows="6"></textarea>
+    <button id="bGuardarUsu" class="btn btn-primary">Guardar usuarios</button>
+  </section>
+</main>
+</div>
+
+<div id="modal" class="modal hidden"><div id="modalC"></div></div>
+<script src="jszip.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

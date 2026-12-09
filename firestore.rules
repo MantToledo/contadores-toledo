@@ -1,0 +1,23 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function acceso() { return get(/databases/$(database)/documents/config/acceso).data; }
+    function correo() { return request.auth.token.email.lower(); }
+    function esSupervisor() { return request.auth != null && correo() in acceso().supervisores; }
+    function esTecnico() { return request.auth != null && (correo() in acceso().tecnicos || esSupervisor()); }
+
+    match /config/acceso {
+      allow read: if request.auth != null;
+      allow write: if esSupervisor();
+    }
+    match /lecturas/{fecha} {
+      allow read: if esTecnico();
+      allow create, update: if esTecnico() && fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && request.resource.data.f == fecha;
+      allow delete: if esSupervisor();
+    }
+    match /mensual/{mes} {
+      allow read: if esTecnico();
+      allow write: if esSupervisor();
+    }
+  }
+}

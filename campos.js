@@ -1,0 +1,142 @@
+// Definición de campos y reglas de validación - Contadores TGT Toledo
+// Umbrales calculados con los Excel 2026-01-01 .. 2026-11-30 (334 días, domingos excluidos).
+// "lim" = incremento máximo por día laborable (≈ P99 × 1,5). Si se supera, el campo se destaca en amarillo.
+// tipo: acum  = contador acumulativo (sólo sube)
+//       nivelG = nivel % depósito gas LT (baja; sube sólo con descarga registrada)
+//       nivelZ = nivel depósito coagulante (baja; sube sólo con recarga marcada)
+//       diario = consumo del día (se escribe tal cual)
+//       litros = consumo diario en litros (sistema)
+//       info   = dato informativo, no va a la hoja "contadores"
+
+export const CAMPOS = [
+  { id: 'B',  et: 'Sala Font', ud: 'm³', tipo: 'acum', lim: 475, p50: 219 },
+  { id: 'C',  et: 'Torre', ud: 'm³', tipo: 'acum', lim: 130, p50: 23 },
+  { id: 'D',  et: 'Pozo', ud: 'm³', tipo: 'acum', lim: 120, p50: 14 },
+  { id: 'E',  et: 'Grupo presión', ud: 'm³', tipo: 'acum', lim: 80, p50: 34 },
+  { id: 'G',  et: 'Gas LT', ud: '%', tipo: 'nivelG', lim: 12, p50: 4.7, dec: 2 },
+  { id: 'H',  et: 'Gas LG', ud: 'm³', tipo: 'acum', lim: 106, p50: 15.6, dec: 2 },
+  { id: 'F',  et: 'CIP', ud: 'm³', tipo: 'acum', lim: 165, p50: 52 },
+  { id: 'I',  et: 'Entrada aljibe', ud: 'm³', tipo: 'acum', lim: 505, p50: 218 },
+  { id: 'J',  et: 'Aljibe L.G.', ud: 'm³', tipo: 'acum', lim: 90, p50: 28 },
+  { id: 'K',  et: 'Contador L.T.', ud: 'm³', tipo: 'acum', lim: 565, p50: 241 },
+  { id: 'L',  et: 'Contador L.G. (EDAR)', ud: 'm³', tipo: 'acum', lim: 96, p50: 3 },
+  { id: 'M',  et: 'EDAR CAF', ud: 'm³', tipo: 'acum', lim: 507, p50: 236, dec: 1 },
+  { id: 'N',  et: 'EDARI vertido final', ud: 'm³', tipo: 'acum', lim: 480, p50: 197, dec: 1 },
+  { id: 'O',  et: 'Comp. 1', ud: 'h', tipo: 'acum', lim: 86, p50: 24 },
+  { id: 'P',  et: 'Comp. 2', ud: 'h', tipo: 'acum', lim: 25, p50: 8 },
+  { id: 'Z',  et: 'Coagulante CAF Stenfloc 1010 (nivel)', ud: '', tipo: 'nivelZ', lim: 1370, p50: 189, dec: 2 },
+  { id: 'AA', et: 'Floculante CAF Stenfloc 6713', ud: '', tipo: 'diario', lim: 84, p50: 22.4, dec: 2 },
+  { id: 'AB', et: 'Sosa Homo-CAF 25%', ud: '', tipo: 'diario', lim: 810, p50: 145.6, dec: 2 },
+  { id: 'AC', et: 'Sosa Homo-CAF 50%', ud: '', tipo: 'diario', lim: 270, p50: 0, dec: 2 },
+  { id: 'AD', et: 'Floculante centrífuga Stenfloc 4860', ud: '', tipo: 'diario', lim: 108, p50: 30.6, dec: 2 },
+  { id: 'Y',  et: 'Litros agua caldera (Spirax)', ud: '', tipo: 'acum', lim: 45, p50: 13.8, dec: 2 },
+  { id: 'Q',  et: 'Horas centrífuga depuradora (HAUS)', ud: 'h', tipo: 'acum', lim: 62, p50: 18 },
+  // Informativos de la hoja de papel (no se escriben en "contadores")
+  { id: 'hcam', et: 'Horas cámara maduración LG', ud: 'h', tipo: 'info' },
+  { id: 'tTr', et: 'Temperatura agua tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
+  { id: 'tNo', et: 'Temperatura agua no tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
+];
+
+// Campos del sistema (los rellena el supervisor; no están en la hoja de papel)
+export const SISTEMA = [
+  { id: 'R',  et: 'Aporte agua depuradora', ud: 'm³', tipo: 'acum', lim: 80, dom: true },
+  { id: 'S',  et: 'Agua pozo condensador', ud: 'L', tipo: 'litros', lim: 60000, dom: true },
+  { id: 'T',  et: 'Agua polisher condensador', ud: 'L', tipo: 'litros', lim: 65000, dom: true },
+  { id: 'V',  et: 'Agua red caldera', ud: 'L', tipo: 'litros', lim: 9000, dom: true },
+  { id: 'W',  et: 'Agua polisher caldera', ud: 'L', tipo: 'litros', lim: 13500, dom: true },
+  { id: 'AE', et: 'E. activa Interruptor general', ud: 'Wh', tipo: 'acum', lim: 21300000, dom: true },
+  { id: 'AF', et: 'E. activa Central frío', ud: 'Wh', tipo: 'acum', lim: 13700000, dom: true },
+  { id: 'AG', et: 'E. activa Depuradora', ud: 'Wh', tipo: 'acum', lim: 1490000, dom: true },
+  { id: 'AH', et: 'E. activa Cuartos técnicos - red', ud: 'Wh', tipo: 'acum', lim: 510000, dom: true },
+  { id: 'AJ', et: 'E. activa CEP', ud: 'Wh', tipo: 'acum', lim: 4440000, dom: true },
+  { id: 'AK', et: 'E. activa Grupo incendios', ud: 'Wh', tipo: 'acum', lim: 110000, dom: true },
+  { id: 'AL', et: 'E. activa Ctos. técnicos - grupo', ud: 'Wh', tipo: 'acum', lim: 29000, dom: true },
+  { id: 'AM', et: 'E. activa CS fluidos', ud: 'Wh', tipo: 'acum', lim: 1700000, dom: true },
+  { id: 'ib', et: 'Cuenta Iberdrola', ud: 'kW', tipo: 'diario', lim: 20000, dom: true },
+];
+
+export const MENSUAL = [
+  { id: 'quesoLT', et: 'Queso LT', ud: 'ton' },
+  { id: 'lecheLT', et: 'Leche LT', ud: 'm³' },
+  { id: 'quesoLG', et: 'Queso LG', ud: 'ton' },
+  { id: 'lecheLG', et: 'Leche LG', ud: 'm³' },
+  { id: 'elecLG', et: 'Electricidad LG', ud: 'kW×100' },
+];
+
+export const TODOS = [...CAMPOS, ...SISTEMA];
+export const porId = Object.fromEntries(TODOS.map(c => [c.id, c]));
+
+// ---------- utilidades de fecha ----------
+export const iso = d => d.toISOString().slice(0, 10);
+export const aFecha = s => new Date(s + 'T12:00:00Z');
+export function sumarDias(s, n) { const d = aFecha(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); }
+export const esDomingo = s => aFecha(s).getUTCDay() === 0;
+// días laborables (L-S) en el intervalo (desde, hasta]
+export function diasLab(desde, hasta, conDomingo = false) {
+  let n = 0, s = desde;
+  while (s < hasta) { s = sumarDias(s, 1); if (conDomingo || !esDomingo(s)) n++; }
+  return Math.max(1, n);
+}
+
+const fmt = (x, dec = 2) => (Math.round(x * 10 ** dec) / 10 ** dec).toLocaleString('es-ES');
+
+// ---------- validación ----------
+// lect: { fecha, v:{...}, desc:{antes,despues}, recargaZ }
+// prev(id) -> { fecha, valor } última lectura anterior con valor (o null)
+// Devuelve { id: 'mensaje' } con los avisos (campo destacado en amarillo)
+export function validar(lect, prev, lista = TODOS) {
+  const av = {};
+  const v = lect.v || {};
+  for (const c of lista) {
+    const x = v[c.id];
+    if (x === undefined || x === null || x === '') continue;
+    if (typeof x !== 'number' || !isFinite(x)) { av[c.id] = 'Valor no numérico'; continue; }
+    if (x < 0) { av[c.id] = 'Valor negativo'; continue; }
+    if (c.tipo === 'info') {
+      if (c.min !== undefined && (x < c.min || x > c.max)) av[c.id] = `Fuera de rango (${c.min}–${c.max} ${c.ud})`;
+      continue;
+    }
+    if (c.tipo === 'diario' || c.tipo === 'litros') {
+      if (x > c.lim) av[c.id] = `Superior al máximo esperado por día (${fmt(c.lim, 0)})`;
+      else if (c.tipo === 'litros' && x > 0 && x < 100) av[c.id] = '¿Valor en m³? Este campo va en litros';
+      continue;
+    }
+    const p = prev(c.id);
+    if (!p) continue;
+    const dias = diasLab(p.fecha, lect.fecha, !!c.dom);
+    if (c.tipo === 'acum') {
+      const d = x - p.valor;
+      if (d < 0) av[c.id] = `Menor que la lectura anterior (${fmt(p.valor)} el ${p.fecha.split('-').reverse().join('/')})`;
+      else if (d > c.lim * dias) av[c.id] = `Incremento ${fmt(d)} superior al máximo esperado (${fmt(c.lim * dias, 0)} en ${dias} día${dias > 1 ? 's' : ''})`;
+      if (!av[c.id] && p.valor > 50 && (x > p.valor * 3)) av[c.id] = 'Posible error de dígitos o de coma decimal';
+    } else if (c.tipo === 'nivelG') {
+      if (x > 100) { av[c.id] = 'El porcentaje no puede superar 100'; continue; }
+      const a = lect.desc?.antes, b = lect.desc?.despues;
+      const hayDesc = typeof a === 'number' && typeof b === 'number';
+      if (hayDesc) {
+        if (b <= a) { av.desc = 'En la descarga, "después" debe ser mayor que "antes"'; continue; }
+        if (a > p.valor + 0.5) { av.desc = `"% antes" (${fmt(a)}) mayor que la lectura anterior (${fmt(p.valor)})`; continue; }
+        const cons = (p.valor - a) + (b - x);
+        if (cons < -0.5) av[c.id] = `Consumo negativo con la descarga (${fmt(cons)} %)`;
+        else if (cons > c.lim * dias) av[c.id] = `Consumo ${fmt(cons)} % superior al esperado`;
+      } else {
+        const cons = p.valor - x;
+        if (cons < -0.5) av[c.id] = `Sube ${fmt(-cons)} % sin descarga registrada`;
+        else if (cons > c.lim * dias) av[c.id] = `Consumo ${fmt(cons)} % superior al esperado (${fmt(c.lim * dias, 1)} %)`;
+      }
+    } else if (c.tipo === 'nivelZ') {
+      const cons = p.valor - x;
+      if (cons < -1 && !lect.recargaZ) av[c.id] = `Sube ${fmt(-cons)} sin recarga marcada`;
+      else if (cons > c.lim * dias) av[c.id] = `Consumo ${fmt(cons)} superior al esperado (${fmt(c.lim * dias, 0)})`;
+    }
+  }
+  if (lect.desc && (typeof lect.desc.antes === 'number') !== (typeof lect.desc.despues === 'number'))
+    av.desc = 'Descarga incompleta: rellene "% antes" y "% después"';
+  return av;
+}
+
+// Consumo de gas LT del día (lo que el Excel pone en la columna AW)
+export function consumoGas(gPrev, g, desc) {
+  if (typeof desc?.antes === 'number' && typeof desc?.despues === 'number') return (gPrev - desc.antes) + (desc.despues - g);
+  return gPrev - g;
+}
