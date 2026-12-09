@@ -1,7 +1,7 @@
 // Service worker: red primero, caché si no hay conexión
-const CACHE = 'toledo-v1.0.1';
-const ARCHIVOS = ['./', 'index.html', 'app.js', 'campos.js', 'datos.js', 'excel.js', 'config.js', 'jszip.min.js',
-  'manifest.webmanifest', 'logo-quant.svg', 'logo-quant-blanco.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const CACHE = 'toledo-v1.1.0';
+const ARCHIVOS = ['./', 'index.html', 'app.js', 'campos.js', 'datos.js', 'excel.js', 'calculo.js', 'config.js', 'jszip.min.js',
+  'manifest.webmanifest', 'logo-quant.svg', 'logo-cliente.png', 'logo-quant-blanco.png', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'toledo-fb').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

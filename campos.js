@@ -9,32 +9,32 @@
 //       info   = dato informativo, no va a la hoja "contadores"
 
 export const CAMPOS = [
-  { id: 'B',  et: 'Sala Font', ud: 'm³', tipo: 'acum', lim: 475, p50: 219 },
-  { id: 'C',  et: 'Torre', ud: 'm³', tipo: 'acum', lim: 130, p50: 23 },
-  { id: 'D',  et: 'Pozo', ud: 'm³', tipo: 'acum', lim: 120, p50: 14 },
-  { id: 'E',  et: 'Grupo presión', ud: 'm³', tipo: 'acum', lim: 80, p50: 34 },
-  { id: 'G',  et: 'Gas LT', ud: '%', tipo: 'nivelG', lim: 12, p50: 4.7, dec: 2 },
-  { id: 'H',  et: 'Gas LG', ud: 'm³', tipo: 'acum', lim: 106, p50: 15.6, dec: 2 },
-  { id: 'F',  et: 'CIP', ud: 'm³', tipo: 'acum', lim: 165, p50: 52 },
-  { id: 'I',  et: 'Entrada aljibe', ud: 'm³', tipo: 'acum', lim: 505, p50: 218 },
-  { id: 'J',  et: 'Aljibe L.G.', ud: 'm³', tipo: 'acum', lim: 90, p50: 28 },
-  { id: 'K',  et: 'Contador L.T.', ud: 'm³', tipo: 'acum', lim: 565, p50: 241 },
-  { id: 'L',  et: 'Contador L.G. (EDAR)', ud: 'm³', tipo: 'acum', lim: 96, p50: 3 },
-  { id: 'M',  et: 'EDAR CAF', ud: 'm³', tipo: 'acum', lim: 507, p50: 236, dec: 1 },
-  { id: 'N',  et: 'EDARI vertido final', ud: 'm³', tipo: 'acum', lim: 480, p50: 197, dec: 1 },
-  { id: 'O',  et: 'Comp. 1', ud: 'h', tipo: 'acum', lim: 86, p50: 24 },
-  { id: 'P',  et: 'Comp. 2', ud: 'h', tipo: 'acum', lim: 25, p50: 8 },
-  { id: 'Z',  et: 'Coagulante CAF Stenfloc 1010 (nivel)', ud: '', tipo: 'nivelZ', lim: 1370, p50: 189, dec: 2 },
-  { id: 'AA', et: 'Floculante CAF Stenfloc 6713', ud: '', tipo: 'diario', lim: 84, p50: 22.4, dec: 2 },
-  { id: 'AB', et: 'Sosa Homo-CAF 25%', ud: '', tipo: 'diario', lim: 810, p50: 145.6, dec: 2 },
-  { id: 'AC', et: 'Sosa Homo-CAF 50%', ud: '', tipo: 'diario', lim: 270, p50: 0, dec: 2 },
-  { id: 'AD', et: 'Floculante centrífuga Stenfloc 4860', ud: '', tipo: 'diario', lim: 108, p50: 30.6, dec: 2 },
-  { id: 'Y',  et: 'Litros agua caldera (Spirax)', ud: '', tipo: 'acum', lim: 45, p50: 13.8, dec: 2 },
-  { id: 'Q',  et: 'Horas centrífuga depuradora (HAUS)', ud: 'h', tipo: 'acum', lim: 62, p50: 18 },
+  { id: 'B',  xl: 'SALA FONT_M³', et: 'Sala Font', ud: 'm³', tipo: 'acum', lim: 475, p50: 219 },
+  { id: 'C',  xl: 'TORRE_M³', et: 'Torre', ud: 'm³', tipo: 'acum', lim: 130, p50: 23 },
+  { id: 'D',  xl: 'POZO', et: 'Pozo', ud: 'm³', tipo: 'acum', lim: 120, p50: 14 },
+  { id: 'E',  xl: 'GRUPO PRESION', et: 'Grupo presión', ud: 'm³', tipo: 'acum', lim: 80, p50: 34 },
+  { id: 'G',  xl: 'GAS LT%', et: 'Gas LT', ud: '%', tipo: 'nivelG', lim: 12, p50: 4.7, dec: 2 },
+  { id: 'H',  xl: 'GAS LG', et: 'Gas LG', ud: 'm³', tipo: 'acum', lim: 106, p50: 15.6, dec: 2 },
+  { id: 'F',  xl: 'CIP', et: 'CIP', ud: 'm³', tipo: 'acum', lim: 165, p50: 52 },
+  { id: 'I',  xl: 'ENTRADA ALGIBE_M³', et: 'Entrada aljibe', ud: 'm³', tipo: 'acum', lim: 505, p50: 218 },
+  { id: 'J',  xl: 'ALGIBE- L.G_M³', et: 'Aljibe L.G.', ud: 'm³', tipo: 'acum', lim: 90, p50: 28 },
+  { id: 'K',  xl: 'CONTADOR L.T._M³', et: 'Contador L.T.', ud: 'm³', tipo: 'acum', lim: 565, p50: 241 },
+  { id: 'L',  xl: 'CONTADOR L.G._M³', et: 'Contador L.G. (EDAR)', ud: 'm³', tipo: 'acum', lim: 96, p50: 3 },
+  { id: 'M',  xl: 'EDAR CAF M³', et: 'EDAR CAF', ud: 'm³', tipo: 'acum', lim: 507, p50: 236, dec: 1 },
+  { id: 'N',  xl: 'EDARI VERTIDO FINAL M³', et: 'EDARI vertido final', ud: 'm³', tipo: 'acum', lim: 480, p50: 197, dec: 1 },
+  { id: 'O',  xl: 'COMP. 1', et: 'Comp. 1', ud: 'h', tipo: 'acum', lim: 86, p50: 24 },
+  { id: 'P',  xl: 'COMP. 2', et: 'Comp. 2', ud: 'h', tipo: 'acum', lim: 25, p50: 8 },
+  { id: 'Z',  xl: 'Consumo Coagulante a CAF STENCOFLOC 1010', et: 'Coagulante CAF (nivel)', ud: '', tipo: 'nivelZ', lim: 1370, p50: 189, dec: 2 },
+  { id: 'AA', xl: 'Consumo Floculante a CAF STENCOFLOC 6713', et: 'Floculante CAF', ud: '', tipo: 'diario', lim: 84, p50: 22.4, dec: 2 },
+  { id: 'AB', xl: 'Consumo SOSA HOMO-CAF 25%', et: 'Sosa Homo-CAF 25%', ud: '', tipo: 'diario', lim: 810, p50: 145.6, dec: 2 },
+  { id: 'AC', xl: 'Consumo SOSA HOMO-CAF 50%', et: 'Sosa Homo-CAF 50%', ud: '', tipo: 'diario', lim: 270, p50: 0, dec: 2 },
+  { id: 'AD', xl: 'Consumo floculante a Centrifuga STENCOFLOC 4860', et: 'Floculante centrífuga', ud: '', tipo: 'diario', lim: 108, p50: 30.6, dec: 2 },
+  { id: 'Y',  xl: 'LTR. AGUA CALDERA', et: 'Agua calderas LT (Spirax)', ud: '', tipo: 'acum', lim: 45, p50: 13.8, dec: 2 },
+  { id: 'Q',  xl: 'HORAS CENTRIFUGA DEPURADORA', et: 'Centrífuga HAUS', ud: 'h', tipo: 'acum', lim: 62, p50: 18 },
   // Informativos de la hoja de papel (no se escriben en "contadores")
-  { id: 'hcam', et: 'Horas cámara maduración LG', ud: 'h', tipo: 'info' },
-  { id: 'tTr', et: 'Temperatura agua tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
-  { id: 'tNo', et: 'Temperatura agua no tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
+  { id: 'hcam', xl: 'CONSUMO HORAS CAMARA DE MADURACION LG', et: 'Horas cámara maduración LG', ud: 'h', tipo: 'info' },
+  { id: 'tTr', xl: 'TEMPERATURA AGUA TRATADA', et: 'Temperatura agua tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
+  { id: 'tNo', xl: 'TEMPERATURA AGUA NO TRATADA', et: 'Temperatura agua no tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
 ];
 
 // Campos del sistema (los rellena el supervisor; no están en la hoja de papel)
@@ -52,16 +52,12 @@ export const SISTEMA = [
   { id: 'AK', et: 'E. activa Grupo incendios', ud: 'Wh', tipo: 'acum', lim: 110000, dom: true },
   { id: 'AL', et: 'E. activa Ctos. técnicos - grupo', ud: 'Wh', tipo: 'acum', lim: 29000, dom: true },
   { id: 'AM', et: 'E. activa CS fluidos', ud: 'Wh', tipo: 'acum', lim: 1700000, dom: true },
-  { id: 'ib', et: 'Cuenta Iberdrola', ud: 'kW', tipo: 'diario', lim: 20000, dom: true },
 ];
 
-export const MENSUAL = [
-  { id: 'quesoLT', et: 'Queso LT', ud: 'ton' },
-  { id: 'lecheLT', et: 'Leche LT', ud: 'm³' },
-  { id: 'quesoLG', et: 'Queso LG', ud: 'ton' },
-  { id: 'lecheLG', et: 'Leche LG', ud: 'm³' },
-  { id: 'elecLG', et: 'Electricidad LG', ud: 'kW×100' },
-];
+
+// Orden de filas de la hoja de papel «CONTADORES_Formato.xlsx» (pestaña DATOS (2)); 'desc' = DESCARGAS GAS LT
+export const ORDEN_HOJA = ['B','C','D','E','G','desc','H','F','I','J','K','L','M','N','O','P','Z','AA','AB','AC','AD','hcam','Y','Q','tTr','tNo'];
+export const DUENO = 'digoandrada@icloud.com'; // supervisor permanente: no se puede quitar
 
 export const TODOS = [...CAMPOS, ...SISTEMA];
 export const porId = Object.fromEntries(TODOS.map(c => [c.id, c]));

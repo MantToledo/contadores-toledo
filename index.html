@@ -70,6 +70,48 @@ tr.clic{cursor:pointer}
 .logo-login{width:190px;display:block;margin:6px 0 16px}
 .pie{font-size:12px;color:var(--mgray);text-align:center;margin-top:20px}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--black);color:#fff;padding:10px 16px;border-radius:8px;z-index:30;font-size:15px}
+
+/* Hoja tipo Excel «LECTURA CONTADORES» */
+.hoja{border:2px solid #262729;background:#fff;margin:0 0 12px}
+.hoja-cab{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;border-bottom:2px solid #262729;padding:8px 10px;gap:8px}
+.hoja-cab img.q{height:20px}.hoja-cab img.c{height:46px;justify-self:end}
+.hoja-cab b{font-size:17px;letter-spacing:.5px;text-align:center}
+.hoja-scroll{overflow-x:auto}
+table.hoja-t{border-collapse:collapse;width:100%;font-size:15px;white-space:normal}
+.hoja-t th,.hoja-t td{border:1.5px solid #262729;padding:4px 6px;position:static;text-align:center;background:#fff;color:#262729}
+.hoja-t th{width:38%;min-width:130px;font-weight:bold;font-size:14px;text-align:center;text-transform:none;line-height:1.15}
+.hoja-t th.pq{font-size:11.5px}
+.hoja-t th small{display:block;font-weight:normal;font-size:10.5px;margin-top:2px}
+.hoja-t tr.r-cab th,.hoja-t tr.r-cab td{font-weight:normal;font-size:14px}
+.hoja-t td.dcol.sel{background:#e6f9f0;font-weight:bold;color:var(--blue)}
+.hoja-t td.dcol.otro{cursor:pointer;color:var(--dgray)}
+.hoja-t td.otro{font-size:13px;color:var(--dgray);min-width:84px}
+.hoja-t td.otro.am{background:#FFF59D}
+.hoja-t td.sel{min-width:150px}
+.hoja-t td.sel input{font-size:18px;padding:7px 8px;text-align:center;border:1px solid var(--mgray);border-radius:6px}
+.hoja-t td.sel .ayuda{font-size:11.5px;margin:2px 0 0;min-height:0;text-align:left}
+.hoja-t td.campo.am{background:#FFF59D}
+.hoja-t td.campo.am input{border:2px solid #e0b800;background:#FFFDE7}
+.hoja-t .dos{display:flex;gap:4px;align-items:center}.hoja-t .dos input{min-width:0;font-size:16px}
+.hoja-t .chk{font-size:13px;margin:4px 0 0;justify-content:center}
+@media (max-width:760px){.hoja-t td.otro{display:none}.hoja-cab img.c{height:36px}.hoja-cab b{font-size:14px}}
+body.ancho main#vForm{max-width:1100px}
+main#vForm{max-width:1100px}
+/* Visualizar */
+.ctrl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:0 0 14px}
+.kpi{border:1px solid var(--lgray);border-radius:10px;padding:8px 10px;display:flex;flex-direction:column}
+.kpi span{font-size:13px;color:var(--dgray)}.kpi b{font-size:22px;color:var(--blue);line-height:1.2}.kpi em{font-style:normal;font-size:12px;color:var(--dgray)}
+.panel{border:1px solid var(--lgray);border-radius:10px;padding:10px;margin:0 0 14px}
+.panel h4{margin:0 0 6px;color:var(--blue);font-size:15px}
+svg.graf{width:100%;height:auto;display:block}
+svg.graf .ax{font-size:11px;fill:#4D4F53}svg.graf .excl{font-size:9px;font-weight:bold;fill:#262729}
+.vacio{padding:30px;text-align:center;color:var(--dgray)}
+.tip{position:fixed;z-index:40;background:#262729;color:#fff;font-size:13px;padding:7px 10px;border-radius:6px;pointer-events:none;max-width:260px;line-height:1.35}
+details summary{cursor:pointer;color:var(--blue);font-size:14px;margin-top:6px}
+td .ud{color:var(--mgray);font-size:11px}
+main#vSup{max-width:900px}
+.dueno{background:#e6f9f0;border-radius:8px;padding:8px 10px;font-size:15px;margin:4px 0 8px}
 </style>
 </head>
 <body>
@@ -102,18 +144,14 @@ tr.clic{cursor:pointer}
 <!-- FORMULARIO -->
 <main id="vForm">
   <div class="row">
-    <div><label>Fecha</label><input id="fFecha" type="date"></div>
-    <div><label>Día</label><input id="fDia" disabled></div>
+    <div><label>Fecha del registro</label><input id="fFecha" type="date"></div>
+    <div style="display:flex;align-items:flex-end"><p class="ayuda" style="margin:0 0 6px">En pantallas anchas se ve la semana completa; pulse otra fecha para abrirla.</p></div>
   </div>
   <div id="fEstado" style="margin-top:10px"></div>
-  <div id="fCampos"></div>
-  <fieldset><legend>Datos del registro</legend>
-    <div class="row">
-      <div><label>Hora</label><input id="fHora" type="time"></div>
-      <div><label>Responsable</label><input id="fResp"></div>
-    </div>
-    <div class="ayuda"></div>
-  </fieldset>
+  <div class="hoja">
+    <div class="hoja-cab"><img class="q" src="logo-quant.svg" alt="Quant"><b>LECTURA CONTADORES</b><img class="c" src="logo-cliente.png" alt="Lácteas Toledo"></div>
+    <div class="hoja-scroll"><table class="hoja-t" id="hojaT"></table></div>
+  </div>
   <div id="fResumen"></div>
   <button id="bGuardar" class="btn btn-primary">Guardar lectura</button>
   <button id="bLimpiar" class="btn btn-secondary">Limpiar formulario</button>
@@ -131,15 +169,28 @@ tr.clic{cursor:pointer}
 <!-- SUPERVISOR -->
 <main id="vSup" class="hidden">
   <div class="sub">
-    <button data-s="sSis" class="on">Datos de sistema</button>
-    <button data-s="sMes">Datos mensuales</button>
+    <button data-s="sVis" class="on">Visualizar</button>
+    <button data-s="sSis">Datos de sistema</button>
     <button data-s="sExp">Exportar Excel</button>
-    <button data-s="sImp">Importar Excel</button>
+    <button data-s="sPla">Plantilla Excel</button>
+    <button data-s="sImp">Importar</button>
     <button data-s="sUsu">Usuarios</button>
   </div>
 
-  <section id="sSis">
-    <div class="aviso info">Datos que no están en la hoja de papel (SCADA, analizadores, Iberdrola). Se pueden rellenar también domingos.</div>
+  <section id="sVis">
+    <div class="ctrl">
+      <div><label>Mes</label><input id="vMes" type="month"></div>
+      <div><label>Indicador de los gráficos</label><select id="vInd"></select></div>
+    </div>
+    <div class="kpis" id="vTiles"></div>
+    <div class="panel"><h4 id="vTit1"></h4><div id="vG1"></div><details><summary>Ver datos en tabla</summary><div class="tabla" id="vTab1"></div></details></div>
+    <div class="panel"><h4 id="vTit2"></h4><div id="vG2"></div></div>
+    <div class="panel"><h4>Resumen del mes por indicador</h4><div class="tabla" id="vTab"></div><p class="pie" style="text-align:left">Consumo = última lectura del mes − última lectura del mes anterior (contadores); suma diaria (consumos); gas LT incluye las descargas. Pulse una fila para verla en los gráficos.</p></div>
+    <div id="vAv"></div>
+  </section>
+
+  <section id="sSis" class="hidden">
+    <div class="aviso info">Datos que no están en la hoja de papel (SCADA y contadores de energía). Se pueden rellenar también domingos.</div>
     <div class="row">
       <div><label>Fecha</label><input id="sFecha" type="date"></div>
       <div><label>Día</label><input id="sDia" disabled></div>
@@ -148,36 +199,36 @@ tr.clic{cursor:pointer}
     <button id="bGuardarSis" class="btn btn-primary">Guardar datos de sistema</button>
   </section>
 
-  <section id="sMes" class="hidden">
-    <div class="aviso info">Datos de producción y consumo que se rellenan una vez al mes (hojas «Utilidades anual LT/LG»).</div>
-    <label>Mes</label><input id="mMes" type="month">
-    <div id="mCampos" style="margin-top:10px"></div>
-    <button id="bGuardarMes" class="btn btn-primary">Guardar datos del mes</button>
-  </section>
-
   <section id="sExp" class="hidden">
-    <div class="aviso info">
-      <b>Cómo funciona:</b> seleccione el mes y el <b>Excel del mes anterior</b> (abierto y guardado en Excel al menos una vez). La app rellena la hoja «contadores», pasa a valores el mes anterior en las hojas anuales (como hacía la macro «Actualizar») y descarga el Excel del mes.<br>
-      Para <b>enero</b>, seleccione la plantilla del año nuevo (contadores!K1 = enero).
-    </div>
+    <div class="aviso info">Genera el Excel del mes con el mismo formato que «AAMM_CONT_Mmm-AA - REV6.xlsm»: rellena la hoja «contadores» con la base de datos y escribe en las hojas anuales los meses anteriores. Los datos manuales (Iberdrola, queso, leche…) se rellenan después en el Excel.</div>
     <label>Mes a exportar</label><input id="eMes" type="month">
-    <label>Excel base (.xlsm)</label><input id="eBase" type="file" accept=".xlsm,.xlsx">
+    <div id="eInfo" style="margin-top:10px"></div>
+    <label>Otra plantilla (opcional; si no, se usa la guardada)</label><input id="eBase" type="file" accept=".xlsm,.xlsx">
+    <label class="chk"><input id="eRecalc" type="checkbox">Recalcular también los meses que la plantilla ya tiene en valores fijos</label>
     <label class="chk"><input id="eCorr" type="checkbox" checked>Corregir errores detectados en la plantilla</label>
     <button id="bExportar" class="btn btn-primary">Generar Excel del mes</button>
     <div id="eInforme"></div>
   </section>
 
+  <section id="sPla" class="hidden">
+    <div class="aviso info">La plantilla es el Excel del año que la app usa como base (gráficos, tablas, años anteriores y datos manuales). Suba el último Excel mensual <b>después</b> de rellenar en él los datos manuales y guardarlo. Hay una plantilla por año; para el año nuevo suba la plantilla REVx de enero.</div>
+    <div id="pLista" class="tabla" style="margin-bottom:12px"></div>
+    <label>Excel (.xlsm)</label><input id="pArch" type="file" accept=".xlsm,.xlsx">
+    <button id="bSubirPla" class="btn btn-primary">Guardar como plantilla</button>
+  </section>
+
   <section id="sImp" class="hidden">
-    <div class="aviso info">Carga en la base de datos las lecturas de Excel mensuales ya existentes (por ejemplo, todo 2026). Sirve como referencia para las reglas de validación. Puede seleccionar varios archivos a la vez.</div>
-    <label>Excel mensuales (.xlsm)</label><input id="iArch" type="file" accept=".xlsm,.xlsx" multiple>
-    <label class="chk"><input id="iSobre" type="checkbox">Sobrescribir días que ya existen en la base de datos</label>
+    <div class="aviso info">Carga en la base de datos lecturas de Excel mensuales (.xlsm) o el archivo del banco de datos (.json). Puede seleccionar varios archivos a la vez. Las fechas futuras se descartan.</div>
+    <label>Archivos</label><input id="iArch" type="file" accept=".xlsm,.xlsx,.json" multiple>
+    <label class="chk"><input id="iSobre" type="checkbox">Sobrescribir días que ya existen</label>
     <button id="bImportar" class="btn btn-primary">Importar</button>
     <div id="iInforme"></div>
   </section>
 
   <section id="sUsu" class="hidden">
-    <div class="aviso info">1) Cree la cuenta en Firebase → Authentication → Users → <b>Add user</b>.<br>2) Añada aquí su correo (uno por línea) y pulse Guardar. Sin este paso el usuario no puede leer ni guardar.</div>
-    <label>Supervisores</label><textarea id="uSup" rows="3"></textarea>
+    <div class="aviso info">1) Cree la cuenta en Firebase → Authentication → Usuarios → <b>Agregar usuario</b>.<br>2) Añada aquí su correo (uno por línea) y pulse Guardar.</div>
+    <label>Supervisor permanente (no se puede quitar)</label><div class="dueno">🔒 <span id="uDueno"></span></div>
+    <label>Otros supervisores</label><textarea id="uSup" rows="3"></textarea>
     <label>Técnicos</label><textarea id="uTec" rows="6"></textarea>
     <button id="bGuardarUsu" class="btn btn-primary">Guardar usuarios</button>
   </section>

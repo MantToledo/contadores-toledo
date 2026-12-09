@@ -30,8 +30,28 @@ async function crearFirebase() {
       const q = F.query(F.collection(db, 'lecturas'), F.where('f', '>=', desde), F.where('f', '<', hasta));
       const r = await F.getDocs(q); const out = {}; r.forEach(d => out[d.id] = d.data()); return out;
     },
-    async mensual(mes) { const s = await F.getDoc(F.doc(db, 'mensual', mes)); return s.exists() ? s.data() : {}; },
-    guardarMensual: (mes, d) => F.setDoc(F.doc(db, 'mensual', mes), d, { merge: true }),
+    // Escritura en lotes (importaciones): hasta 400 documentos por lote
+    async guardarVarios(mapa, alAvanzar) {
+      const ks = Object.keys(mapa); let n = 0;
+      for (let i = 0; i < ks.length; i += 400) {
+        const b = F.writeBatch(db);
+        for (const k of ks.slice(i, i + 400)) b.set(F.doc(db, 'lecturas', k), mapa[k], { merge: true });
+        await b.commit(); n += Math.min(400, ks.length - i); alAvanzar && alAvanzar(n, ks.length);
+      }
+    },
+    // Plantilla Excel del año, partida en trozos (límite de 1 MB por documento)
+    async guardarPlantilla(anio, meta, b64) {
+      const T = 600000, partes = Math.ceil(b64.length / T);
+      for (let i = 0; i < partes; i++) await F.setDoc(F.doc(db, 'plantillas', String(anio), 'partes', String(i)), { d: b64.slice(i * T, (i + 1) * T) });
+      await F.setDoc(F.doc(db, 'plantillas', String(anio)), { ...meta, partes });
+    },
+    async leerPlantilla(anio) {
+      const m = await F.getDoc(F.doc(db, 'plantillas', String(anio))); if (!m.exists()) return null;
+      const meta = m.data(); let b64 = '';
+      for (let i = 0; i < meta.partes; i++) b64 += (await F.getDoc(F.doc(db, 'plantillas', String(anio), 'partes', String(i)))).data().d;
+      return { meta, b64 };
+    },
+    async listarPlantillas() { const r = await F.getDocs(F.collection(db, 'plantillas')); const o = []; r.forEach(d => o.push({ anio: d.id, ...d.data() })); return o; },
   };
 }
 
@@ -41,7 +61,7 @@ function crearDemo() {
   const get = k => { try { return JSON.parse(localStorage.getItem(K + k)); } catch { return null; } };
   const set = (k, v) => localStorage.setItem(K + k, JSON.stringify(v));
   const merge = (a, b) => { const o = { ...(a || {}) }; for (const k in b) o[k] = (b[k] && typeof b[k] === 'object' && !Array.isArray(b[k])) ? merge(o[k], b[k]) : b[k]; return o; };
-  if (!get('acceso')) set('acceso', { supervisores: ['supervisor@demo'], tecnicos: ['tecnico@demo'] });
+  if (!get('acceso')) set('acceso', { supervisores: ['supervisor@demo', 'digoandrada@icloud.com'], tecnicos: ['tecnico@demo'] });
   let cb = null;
   return {
     alCambiarUsuario(f) { cb = f; const u = get('usuario'); setTimeout(() => f(u), 0); },
@@ -54,8 +74,10 @@ function crearDemo() {
     async guardar(f, d) { const L = get('lect') || {}; L[f] = merge(L[f], d); set('lect', L); },
     async borrar(f) { const L = get('lect') || {}; delete L[f]; set('lect', L); },
     async rango(a, b) { const L = get('lect') || {}; const o = {}; for (const k in L) if (k >= a && k < b) o[k] = L[k]; return o; },
-    async mensual(m) { return (get('mens') || {})[m] || {}; },
-    async guardarMensual(m, d) { const M = get('mens') || {}; M[m] = merge(M[m], d); set('mens', M); },
+    async guardarVarios(mapa, alAvanzar) { const L = get('lect') || {}; for (const k in mapa) L[k] = merge(L[k], mapa[k]); set('lect', L); alAvanzar && alAvanzar(Object.keys(mapa).length, Object.keys(mapa).length); },
+    async guardarPlantilla(anio, meta, b64) { const P = get('plant') || {}; P[anio] = { meta: { ...meta, partes: 1 }, b64 }; set('plant', P); },
+    async leerPlantilla(anio) { return (get('plant') || {})[anio] || null; },
+    async listarPlantillas() { const P = get('plant') || {}; return Object.keys(P).map(a => ({ anio: a, ...P[a].meta })); },
   };
 }
 

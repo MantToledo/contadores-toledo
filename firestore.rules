@@ -1,23 +1,30 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Supervisor permanente: siempre tiene acceso y no se puede quitar de la lista
+    function esDueno() { return request.auth != null && request.auth.token.email.lower() == 'digoandrada@icloud.com'; }
     function acceso() { return get(/databases/$(database)/documents/config/acceso).data; }
     function correo() { return request.auth.token.email.lower(); }
-    function esSupervisor() { return request.auth != null && correo() in acceso().supervisores; }
-    function esTecnico() { return request.auth != null && (correo() in acceso().tecnicos || esSupervisor()); }
+    function esSupervisor() { return esDueno() || (request.auth != null && correo() in acceso().supervisores); }
+    function esTecnico() { return esSupervisor() || (request.auth != null && correo() in acceso().tecnicos); }
 
     match /config/acceso {
       allow read: if request.auth != null;
-      allow write: if esSupervisor();
+      allow create, update: if esSupervisor()
+        && request.resource.data.supervisores is list
+        && request.resource.data.supervisores.hasAll(['digoandrada@icloud.com']);
+      allow delete: if false;
     }
     match /lecturas/{fecha} {
       allow read: if esTecnico();
       allow create, update: if esTecnico() && fecha.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') && request.resource.data.f == fecha;
       allow delete: if esSupervisor();
     }
-    match /mensual/{mes} {
-      allow read: if esTecnico();
-      allow write: if esSupervisor();
+    match /plantillas/{anio} {
+      allow read, write: if esSupervisor();
+      match /partes/{parte} {
+        allow read, write: if esSupervisor();
+      }
     }
   }
 }

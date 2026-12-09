@@ -11,7 +11,8 @@ export const serialFecha = (y, m, d = 1) => (Date.UTC(y, m - 1, d) - Date.UTC(18
 export function fechaDeSerial(n) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000); return d.toISOString().slice(0, 10); }
 
 // Columnas de datos de la hoja "contadores" que gestiona la app (AI, AN, AO están vacías en todos los meses)
-export const COLS = ['B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AJ','AK','AL','AM'];
+import { COLS } from './calculo.js';
+export { COLS };
 
 // Desplaza referencias A1 de una fórmula (para "des-compartir" fórmulas compartidas)
 export function desplazar(f, dr, dc) {
@@ -192,6 +193,8 @@ export class Libro {
 }
 
 // ---------- Importar un Excel mensual existente ----------
+const numDe = x => typeof x === 'number' ? x : (typeof x === 'string' && x.trim() !== '' && isFinite(+x.replace(',', '.')) ? +x.replace(',', '.') : null);
+const DESC_RE = /^\+?\s*([\d.]+)\s*-\s*([\d.]+)\s*\+\s*([\d.]+)\s*-\s*([\d.]+)\s*$/;
 export async function importar(buf) {
   const L = await Libro.abrir(buf);
   const h = await L.hoja('contadores');
@@ -200,115 +203,162 @@ export async function importar(buf) {
   const mes = fechaDeSerial(k1).slice(0, 7);
   const [y, m] = mes.split('-').map(Number);
   const nd = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  const num = x => typeof x === 'number' ? x : (typeof x === 'string' && x.trim() !== '' && isFinite(+x.replace(',', '.')) ? +x.replace(',', '.') : null);
-  let elec = null; try { elec = await L.hoja('Electricidad LT'); } catch {}
   const dias = {};
   for (let d = 0; d <= nd; d++) {
     const fecha = d === 0 ? new Date(Date.UTC(y, m - 1, 0)).toISOString().slice(0, 10) : `${mes}-${String(d).padStart(2, '0')}`;
-    const fila = {};
-    for (const c of COLS) { const x = num(h.leer(c + (7 + d)).v); if (x !== null) fila[c] = x; }
-    if (d > 0 && elec) { const x = num(elec.leer('B' + (2 + d)).v); if (x !== null) fila.ib = x; }
+    const v = {};
+    for (const c of COLS) { if (c === 'U' || c === 'X') continue; const x = numDe(h.leer(c + (7 + d)).v); if (x !== null) v[c] = x; }
+    const fila = { v };
+    if (d > 0) { const f = h.leer('AW' + (7 + d)).f; const mm = f && DESC_RE.exec(f); if (mm) fila.desc = { antes: +mm[2], despues: +mm[3] }; }
     dias[fecha] = fila;
   }
   return { mes, dias };
 }
 
-// ---------- Exportar ----------
-// base: ArrayBuffer del Excel del mes anterior (o del mismo mes / plantilla del año)
-// mes: 'AAAA-MM'; filas[0..31]: {col: valor}; amar[0..31]: Set de columnas en amarillo
-// aw: {fila: 'fórmula'} para descargas de gas; mensual: {quesoLT,...}; ib[1..31]
-export async function exportar(base, { mes, filas, amar, aw, mensual, ib, corregir = true }) {
-  const L = await Libro.abrir(base); await L.cargarEstilos();
+// Datos básicos de una plantilla
+export async function infoPlantilla(buf, nombre = '') {
+  const L = await Libro.abrir(buf);
   const h = await L.hoja('contadores');
-  const [y, m] = mes.split('-').map(Number);
-  const k1 = h.leer('K1').v;
-  if (typeof k1 !== 'number') throw new Error('El Excel base no tiene el mes en contadores!K1');
-  const baseMes = fechaDeSerial(k1).slice(0, 7);
-  const [by, bm] = baseMes.split('-').map(Number);
-  const informe = { base: baseMes, congelado: null, avisos: [], correcciones: [] };
-  const anterior = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
-  if (baseMes === anterior && by === y) {
-    const r = await congelarMes(L, bm - 1);
-    if (r.ok === 0) throw new Error(`El Excel base (${MESES[bm - 1]}-${by}) no tiene los resultados calculados. Ábralo en Excel, pulse Guardar y vuelva a seleccionarlo.`);
-    informe.congelado = `${MESES[bm - 1]}-${by} (${r.ok} celdas pasadas a valor)`;
-  } else if (baseMes === mes) {
-    informe.avisos.push('El Excel base es del mismo mes: se reescriben los datos sin congelar meses.');
-  } else if (baseMes === anterior && by !== y) {
-    throw new Error('Para exportar enero hace falta la plantilla del año nuevo (con contadores!K1 = enero ' + y + '). Seleccione esa plantilla como base.');
-  } else {
-    throw new Error(`El Excel base es de ${MESES[bm - 1]}-${by}. Seleccione el Excel de ${MESES[(m + 10) % 12]}-${m === 1 ? y - 1 : y} (mes anterior) o la plantilla del año.`);
-  }
+  const k1 = h.leer('K1').v, l4 = h.leer('L4').v;
+  const anio = typeof l4 === 'number' ? +fechaDeSerial(l4).slice(0, 4) : typeof k1 === 'number' ? +fechaDeSerial(k1).slice(0, 4) : null;
+  if (!anio) throw new Error('No se reconoce el año de la plantilla (contadores!L4 / K1)');
+  for (const n of ['agua', 'agua anual', 'Electricidad LT', 'Electricidad anual LT', 'Utilidades anual LT', 'Utilidades anual LG', 'Utilid. anual LT Comp', 'Utilid. anual LG Comp', 'CONSUMO GAS'])
+    if (!L.rutas[n]) throw new Error('A la plantilla le falta la hoja "' + n + '"');
+  const rev = (/REV\s*\d+/i.exec(nombre) || ['REV6'])[0].toUpperCase().replace(/\s/g, '');
+  return { anio, mesK1: typeof k1 === 'number' ? fechaDeSerial(k1).slice(0, 7) : null, rev };
+}
 
+// ---------- Exportar ----------
+// plantilla: ArrayBuffer del Excel del año (el último guardado con los datos manuales)
+// resumenes[0..11]: resumen de cada mes calculado con la base de datos (o null si no hay datos)
+export async function exportar(plantilla, { mes, filas, amar, aw, resumenes, nombrePlantilla = '', recalcular = false, corregir = true }) {
+  const L = await Libro.abrir(plantilla); await L.cargarEstilos();
+  const info = await infoPlantilla(plantilla, nombrePlantilla);
+  const [y, m] = mes.split('-').map(Number);
+  if (info.anio !== y) throw new Error(`La plantilla es del año ${info.anio}. Suba en «Plantilla Excel» la plantilla del año ${y}.`);
+  const informe = { plantilla: info, meses: [], pendientes: [], correcciones: [], avisos: [] };
+  const h = await L.hoja('contadores');
+
+  // 1) Meses anteriores al exportado: valores (base de datos o plantilla)
+  for (let mi = 0; mi < m - 1; mi++) informe.meses.push(await escribirMesAnterior(L, mi, resumenes[mi], recalcular, informe));
+  // 2) Mes exportado y siguientes: fórmulas que leen la hoja «contadores»
+  for (let mi = m - 1; mi < 12; mi++) await escribirFormulasMes(L, mi);
+
+  // 3) Hoja «contadores»
   h.num('K1', serialFecha(y, m, 1));
   for (let i = 0; i <= 31; i++) {
     const r = 7 + i;
-    for (const c of COLS) {
-      const x = filas[i][c];
-      h.num(c + r, x === undefined ? null : x);
-      if (amar[i].has(c)) h.amarillo(c + r);
-    }
-    // m³ de los consumos de condensador/caldera (antes se pegaban a mano con unidades mezcladas)
+    for (const c of COLS) { const x = filas[i][c]; h.num(c + r, x === undefined ? null : x); if (amar[i].has(c)) h.amarillo(c + r); }
     [['BI', 'S'], ['BJ', 'T'], ['BK', 'U'], ['BL', 'V'], ['BM', 'W'], ['BN', 'X']].forEach(([d, o]) => h.formula(d + r, `IF(${o}${r}="","",${o}${r}/1000)`));
   }
-  // Consumo diario de gas LT (AW): estándar G(día-1)-G(día); con descarga: (G ant - %antes) + (%después - G)
+  // Fórmulas de consumo diario regeneradas (en la plantilla había celdas fijas a 0: AS10, AU13, AZ25)
+  const DIF = { AR: 'B', AS: 'C', AT: 'D', AU: 'E', AV: 'F', AX: 'H', AY: 'I', AZ: 'J', BA: 'K', BB: 'L', BC: 'M', BD: 'N', BE: 'O', BF: 'P', BG: 'Q',
+    BU: 'AE', BV: 'AF', BW: 'AG', BX: 'AH', BY: 'AI', BZ: 'AJ', CA: 'AK', CB: 'AL', CC: 'AM', CD: 'AN', CE: 'AO' };
+  for (let r = 8; r <= 38; r++) {
+    for (const [d, o] of Object.entries(DIF)) h.formula(d + r, `${o}${r}-${o}${r - 1}`);
+    h.formula('BH' + r, `R${r}`); h.formula('BP' + r, `Z${r - 1}-Z${r}`);
+    [['BQ', 'AA'], ['BR', 'AB'], ['BS', 'AC'], ['BT', 'AD']].forEach(([d, o]) => h.formula(d + r, `${o}${r}`));
+  }
   for (let r = 8; r <= 40; r++) h.formula('AW' + r, aw[r] || `G${r - 1}-G${r}`);
+  informe.correcciones.push('Hoja «contadores»: fórmulas de consumo diario regeneradas (había valores fijos a 0 en AS10, AU13 y AZ25 en todos los meses de 2026).');
 
-  // Iberdrola (Electricidad LT, columna B, filas 3..33)
-  try {
-    const e = await L.hoja('Electricidad LT');
-    for (let d = 1; d <= 31; d++) e.num('B' + (2 + d), ib[d] ?? null);
-  } catch { informe.avisos.push('No se encontró la hoja "Electricidad LT"'); }
-
-  // Datos mensuales manuales
-  const col = colLet(colNum('L') + m - 1);
-  const pon = async (hoja, fila, val) => { if (typeof val === 'number') (await L.hoja(hoja)).num(col + fila, val); };
-  await pon('Utilidades anual LT', 5, mensual.quesoLT); await pon('Utilidades anual LT', 6, mensual.lecheLT);
-  await pon('Utilidades anual LG', 6, mensual.quesoLG); await pon('Utilidades anual LG', 7, mensual.lecheLG);
-  await pon('Utilidades anual LG', 8, mensual.elecLG);
+  // 4) Iberdrola (manual): se vacía si la plantilla es de otro mes
+  if (info.mesK1 !== mes) { const e = await L.hoja('Electricidad LT'); for (let d = 1; d <= 31; d++) e.num('B' + (2 + d), null); }
 
   if (corregir) await corregirPlantilla(L, informe);
-  return { blob: await L.guardar(), informe, nombre: `${String(y).slice(2)}${String(m).padStart(2, '0')}_CONT_${MESES[m - 1]}-${String(y).slice(2)}_-_APP.xlsm` };
+  const yy = String(y).slice(2), mm = String(m).padStart(2, '0');
+  return { blob: await L.guardar(), informe, nombre: `${yy}${mm}_CONT_${MESES[m - 1]}-${yy} - ${info.rev}.xlsm` };
 }
 
-// Equivale a la macro "Actualizar" (Módulo4): pega como valores el mes indicado (0 = enero)
-export async function congelarMes(L, mi) {
-  const rangos = [
-    ['agua anual', colLet(13 + mi), 5, 18],
-    ['Utilidades anual LT', colLet(12 + mi), 9, 21],
-    ['Utilidades anual LG', colLet(12 + mi), 11, 23],
-    ['Utilid. anual LT Comp', colLet(6 + mi), 40, 45],
-    ['Utilid. anual LG Comp', colLet(6 + mi), 40, 45],
-    ['CONSUMO GAS', colLet(3 + mi), 118, 118],
-    ['CONSUMO GAS', colLet(3 + mi), 125, 125],
-  ];
-  const res = { ok: 0, vacio: 0 };
-  for (const [n, c, a, b] of rangos) {
-    const h = await L.hoja(n);
-    for (let r = a; r <= b; r++) { const x = h.congelar(c + r); if (x !== 'sin') res[x]++; }
-  }
-  const e = await L.hoja('Electricidad anual LT');
-  for (let c = colNum('E'); c <= colNum('O'); c++) { const x = e.congelar(colLet(c) + (10 + mi)); if (x !== 'sin') res[x]++; }
-  return res;
+const IFK = (cab, expr) => `IF(contadores!$K$1=${cab},${expr},"")`;
+async function escribirFormulasMes(L, mi) {
+  const a = colLet(13 + mi), u = colLet(12 + mi), g = colLet(3 + mi), cp = colLet(6 + mi), e = 10 + mi;
+  const ag = await L.hoja('agua anual');
+  for (let r = 5; r <= 18; r++) ag.formula(a + r, IFK(`${a}$4`, `agua!$D${r - 2}`));
+  const lt = await L.hoja('Utilidades anual LT'), k = `${u}$4`;
+  lt.formula(u + 9, IFK(k, `'agua anual'!${a}6`)); lt.formula(u + 10, IFK(k, `'agua anual'!${a}15`));
+  lt.formula(u + 11, IFK(k, `SUM(${u}9:${u}10)`)); lt.formula(u + 12, IFK(k, `('CONSUMO GAS'!${g}123)/100`));
+  lt.formula(u + 13, IFK(k, `('Electricidad anual LT'!$E${e})/100`));
+  lt.formula(u + 17, IFK(k, `${u}9/${u}5`)); lt.formula(u + 18, IFK(k, `${u}10/${u}5`)); lt.formula(u + 19, IFK(k, `${u}11/${u}5`));
+  lt.formula(u + 20, IFK(k, `(${u}12*100)/(${u}5*1000)`)); lt.formula(u + 21, IFK(k, `(${u}13*100)/(${u}5*1000)`));
+  const lg = await L.hoja('Utilidades anual LG'), k5 = `${u}$5`;
+  lg.formula(u + 11, IFK(k5, `'agua anual'!${a}14`)); lg.formula(u + 12, IFK(k5, `'agua anual'!${a}13`));
+  lg.formula(u + 13, IFK(k5, `SUM(${u}11:${u}12)`)); lg.formula(u + 14, IFK(k5, `('CONSUMO GAS'!${g}127)*10`));
+  lg.formula(u + 19, IFK(k5, `${u}11/${u}6`)); lg.formula(u + 20, IFK(k5, `${u}12/${u}6`)); lg.formula(u + 21, IFK(k5, `${u}13/${u}6`));
+  lg.formula(u + 22, IFK(k5, `(${u}14*100)/(${u}6*1000)`)); lg.formula(u + 23, IFK(k5, `(${u}8*100)/(${u}6*1000)`));
+  const c1 = await L.hoja('Utilid. anual LT Comp'), c2 = await L.hoja('Utilid. anual LG Comp'), kc = `${cp}$4`;
+  [[40, 5], [41, 17], [42, 18], [43, 19], [44, 20], [45, 21]].forEach(([r, s]) => c1.formula(cp + r, IFK(kc, `'Utilidades anual LT'!${u}${s}`)));
+  [[40, 6], [41, 19], [42, 20], [43, 21], [44, 22], [45, 23]].forEach(([r, s]) => c2.formula(cp + r, IFK(kc, `'Utilidades anual LG'!${u}${s}`)));
+  const el = await L.hoja('Electricidad anual LT'), kd = `$D${e}`;
+  [['E', 'B'], ['F', 'C'], ['G', 'D'], ['H', 'E'], ['I', 'F'], ['K', 'H'], ['L', 'I'], ['M', 'J'], ['N', 'K'], ['O', 'L']]
+    .forEach(([c, s]) => el.formula(c + e, IFK(kd, `'Electricidad LT'!$${s}$37`)));
+  const gs = await L.hoja('CONSUMO GAS');
+  gs.formula(g + 118, IFK(`${g}$4`, 'contadores!$AW$47')); gs.formula(g + 125, IFK(`${g}$4`, 'contadores!$AX$47'));
 }
+
+// Mes anterior al exportado. Si la plantilla ya tiene el mes en valores fijos se conserva (salvo «recalcular»);
+// si no, se escribe con la base de datos. Lo que la base de datos no tiene (Iberdrola, queso…) se toma de la plantilla.
+async function escribirMesAnterior(L, mi, R, recalcular, informe) {
+  const a = colLet(13 + mi), u = colLet(12 + mi), g = colLet(3 + mi), cp = colLet(6 + mi), e = 10 + mi;
+  const ag = await L.hoja('agua anual');
+  const c0 = ag.leer(a + 5);
+  const fijo = !c0.f && typeof c0.v === 'number';
+  const nombre = MESES[mi];
+  const usarBD = R && R.nLect > 0 && (recalcular || !fijo);
+  const pend = n => informe.pendientes.push(`${nombre}: ${n}`);
+  const congelarOPend = (h, ref, n) => { const x = h.congelar(ref); if (x === 'vacio') pend(n); };
+  const el = await L.hoja('Electricidad anual LT'), gs = await L.hoja('CONSUMO GAS');
+  const lt = await L.hoja('Utilidades anual LT'), lg = await L.hoja('Utilidades anual LG');
+  const c1 = await L.hoja('Utilid. anual LT Comp'), c2 = await L.hoja('Utilid. anual LG Comp');
+  if (!usarBD) {
+    // Conservar la plantilla (valores fijos, o el último valor calculado si aún era fórmula)
+    for (let r = 5; r <= 18; r++) congelarOPend(ag, a + r, `agua anual ${a}${r}`);
+    for (const c of 'EFGHIKLMNO') el.congelar(c + e);
+    gs.congelar(g + 118); gs.congelar(g + 125);
+    for (let r = 9; r <= 21; r++) lt.congelar(u + r);
+    for (let r = 11; r <= 23; r++) lg.congelar(u + r);
+    for (let r = 40; r <= 45; r++) { c1.congelar(cp + r); c2.congelar(cp + r); }
+    return `${nombre}: ${fijo ? 'valores de la plantilla' : R ? 'sin lecturas en la base de datos' : 'sin datos'}`;
+  }
+  const dif = [];
+  const pon = (h, ref, x, n) => {
+    if (x === null || x === undefined) { congelarOPend(h, ref, n); return; }
+    const ant = h.leer(ref);
+    if (typeof ant.v === 'number' && Math.abs(ant.v - x) > 0.5 && !ant.f) dif.push(`${n}: ${fmtN(ant.v)} → ${fmtN(x)}`);
+    h.num(ref, Math.round(x * 1e6) / 1e6);
+  };
+  const NA = ['Fontanería', 'Contador LT', 'EDAR CAF', 'EDARI vertido', 'Torre', 'Aljibe LT', 'Grupo presión', 'CIP', 'Contador LG', 'Aljibe LG', 'Pozo', 'Calderas LT', 'Polisher CON', 'Polisher CAL'];
+  R.agua.forEach((x, i) => pon(ag, a + (5 + i), x, NA[i]));
+  pon(gs, g + 118, R.g118, 'Gas LT %'); pon(gs, g + 125, R.g125, 'Gas LG m³');
+  for (const c of 'FGHIKLMN') pon(el, c + e, R.elec[c], 'Electricidad ' + c);
+  el.congelar('E' + e); el.congelar('O' + e); // Iberdrola y CT2: manuales
+  const S = (h, ref, f) => h.formula(ref, f);
+  const div = (n, d) => `IF(N(${d})=0,"",${n}/${d})`;
+  S(lt, u + 9, `'agua anual'!${a}6`); S(lt, u + 10, `'agua anual'!${a}15`); S(lt, u + 11, `SUM(${u}9:${u}10)`);
+  S(lt, u + 12, `'CONSUMO GAS'!${g}123/100`); S(lt, u + 13, `'Electricidad anual LT'!$E${e}/100`);
+  S(lt, u + 17, div(`${u}9`, `${u}5`)); S(lt, u + 18, div(`${u}10`, `${u}5`)); S(lt, u + 19, div(`${u}11`, `${u}5`));
+  S(lt, u + 20, div(`(${u}12*100)`, `(${u}5*1000)`)); S(lt, u + 21, div(`(${u}13*100)`, `(${u}5*1000)`));
+  S(lg, u + 11, `'agua anual'!${a}14`); S(lg, u + 12, `'agua anual'!${a}13`); S(lg, u + 13, `SUM(${u}11:${u}12)`);
+  S(lg, u + 14, `'CONSUMO GAS'!${g}127*10`);
+  S(lg, u + 19, div(`${u}11`, `${u}6`)); S(lg, u + 20, div(`${u}12`, `${u}6`)); S(lg, u + 21, div(`${u}13`, `${u}6`));
+  S(lg, u + 22, div(`(${u}14*100)`, `(${u}6*1000)`)); S(lg, u + 23, div(`(${u}8*100)`, `(${u}6*1000)`));
+  const ref = (s, c) => `IF('${s}'!${c}="","",'${s}'!${c})`;
+  [[40, 5], [41, 17], [42, 18], [43, 19], [44, 20], [45, 21]].forEach(([r, s]) => S(c1, cp + r, ref('Utilidades anual LT', u + s)));
+  [[40, 6], [41, 19], [42, 20], [43, 21], [44, 22], [45, 23]].forEach(([r, s]) => S(c2, cp + r, ref('Utilidades anual LG', u + s)));
+  for (const [hn, f] of [['Utilidades anual LT', 5], ['Utilidades anual LT', 6], ['Utilidades anual LG', 6], ['Utilidades anual LG', 7], ['Utilidades anual LG', 8]]) {
+    const v = (await L.hoja(hn)).leer(u + f).v; if (typeof v !== 'number') pend(`${hn} fila ${f} (dato manual)`);
+  }
+  if (dif.length) informe.avisos.push(`${nombre} — diferencias entre la plantilla y la base de datos: ${dif.join('; ')}`);
+  return `${nombre}: calculado con la base de datos (${R.nLect} lecturas)`;
+}
+const fmtN = x => (Math.round(x * 100) / 100).toLocaleString('es-ES');
 
 // Corrige errores detectados en la plantilla
 async function corregirPlantilla(L, informe) {
-  // 1) Torre en "agua": días 1-14 tenían el valor fijo 17 en lugar de la fórmula
   const a = await L.hoja('agua'); let n = 0;
   for (let i = 0; i < 31; i++) {
     const ref = colLet(5 + i) + '7', r = a.leer(ref);
     if (!r.f && typeof r.v === 'number') { a.formula(ref, `contadores!AS${8 + i}`); n++; }
   }
-  if (n) informe.correcciones.push(`Hoja "agua", fila Torre: ${n} celdas con valor fijo (17) sustituidas por la fórmula =contadores!AS…`);
-  // 2) Gas en Utilidades anual: referencia al bloque del año anterior (filas 107/111) en lugar del año en curso (123/127)
-  for (const [hn, de, a2] of [['Utilidades anual LT', 107, 123], ['Utilidades anual LG', 111, 127]]) {
-    const h = await L.hoja(hn); let k = 0;
-    for (const pasada of [1, 2]) for (const [ref] of h.celdas) {
-      const r = h.leer(ref);
-      if (r.f && r.f.includes("'CONSUMO GAS'!") && new RegExp(`'CONSUMO GAS'!([A-Z]+)${de}\\b`).test(r.f)) {
-        h.formula(ref, r.f.replace(new RegExp(`'CONSUMO GAS'!([A-Z]+)${de}\\b`, 'g'), `'CONSUMO GAS'!$1${a2}`)); k++;
-      }
-    }
-    if (k) informe.correcciones.push(`"${hn}": ${k} fórmulas de gas apuntaban a la fila ${de} (año anterior); corregidas a la fila ${a2}.`);
-  }
+  if (n) informe.correcciones.push(`Hoja «agua», fila Torre: ${n} celdas con valor fijo (17) sustituidas por =contadores!AS…`);
 }
