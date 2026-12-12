@@ -2,12 +2,12 @@
 // Pegue aquí los datos de su proyecto Firebase:
 // Consola Firebase → ⚙ Configuración del proyecto → General → "Tus apps" → SDK setup and configuration → Config
 export const FIREBASE = {
-  apiKey: "PEGUE_AQUI_apiKey",
-  authDomain: "PEGUE_AQUI.firebaseapp.com",
-  projectId: "PEGUE_AQUI",
-  storageBucket: "PEGUE_AQUI.appspot.com",
-  messagingSenderId: "PEGUE_AQUI",
-  appId: "PEGUE_AQUI"
+  apiKey: "AIzaSyAMkBqr5VjlBsUt3nii1EGA5x0IjCn6nFU",
+  authDomain: "contadores-toledo.firebaseapp.com",
+  projectId: "contadores-toledo",
+  storageBucket: "contadores-toledo.firebasestorage.app",
+  messagingSenderId: "78914278747",
+  appId: "1:78914278747:web:226db1b81bb817c946b67e"
 };
 
 export const PLANTA = "TGT Toledo";
