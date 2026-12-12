@@ -1,11 +1,11 @@
 // App Contadores TGT Toledo - v1.1.0
-import { CAMPOS, SISTEMA, TODOS, ORDEN_HOJA, DUENO, porId, validar, esDomingo, sumarDias } from './campos.js';
+import { CAMPOS, SISTEMA, TODOS, ORDEN_HOJA, DUENO, porId, validar, esDomingo, sumarDias, leerHoras, fmtHoras } from './campos.js';
 import { datos, demo } from './datos.js';
 import { exportar, importar, infoPlantilla, MESES } from './excel.js';
 import { prepararMes, resumenMes, consumosDiarios, totalMes, INDICADORES, diasMes, mesSig, mesAnt } from './calculo.js';
 import { MARCA } from './config.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.1';
 const $ = id => document.getElementById(id);
 const DIAS = ['DOMINGO', 'LUNES', 'MARTES', 'MIÉRCOLES', 'JUEVES', 'VIERNES', 'SÁBADO'];
 const hoy = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -144,7 +144,7 @@ function etiqueta(id) {
 }
 function renderForm(fsel) {
   const dias = semana(fsel), d = cache[fsel];
-  const val = (f, id) => { const x = cache[f]?.v?.[id]; return esNum(x) ? nfmt(x) : ''; };
+  const val = (f, id) => { const x = cache[f]?.v?.[id]; if (porId[id]?.tipo === 'horas') return esc(cache[f]?.vtxt?.[id] || fmtHoras(x)); return esNum(x) ? nfmt(x) : ''; };
   const inp = (id, x, extra = '') => `<input id="${id}" inputmode="decimal" autocomplete="off" value="${esNum(x) ? String(x).replace('.', ',') : ''}" ${extra}>`;
   let h = `<tr class="r-cab"><th>FECHA</th>${dias.map(f => `<td class="dcol ${f === fsel ? 'sel' : 'otro'}" data-f="${f}">${fFmt(f)}</td>`).join('')}</tr>`;
   h += `<tr class="r-cab"><th>DÍA</th>${dias.map(f => `<td class="dcol ${f === fsel ? 'sel' : 'otro'}" data-f="${f}">${diaSem(f)}</td>`).join('')}</tr>`;
@@ -161,7 +161,8 @@ function renderForm(fsel) {
       if (id === 'desc') {
         h += `<td class="sel campo" id="fc_desc"><div class="dos">${inp('fDA', d?.desc?.antes, 'placeholder="% antes"')}<span>/</span>${inp('fDD', d?.desc?.despues, 'placeholder="% después"')}</div><div class="ayuda" id="fa_desc"></div></td>`;
       } else {
-        h += `<td class="sel campo" id="fc_${id}">${inp('f_' + id, d?.v?.[id])}${id === 'Z' ? `<label class="chk"><input type="checkbox" id="fRecZ" ${d?.recargaZ ? 'checked' : ''}>Recarga hoy</label>` : ''}<div class="ayuda" id="fa_${id}"></div></td>`;
+        const ent = c.tipo === 'horas' ? `<input id="f_${id}" inputmode="decimal" autocomplete="off" placeholder="hhhhh:mm" value="${esc(d?.vtxt?.[id] || fmtHoras(d?.v?.[id]))}">` : inp('f_' + id, d?.v?.[id]);
+        h += `<td class="sel campo" id="fc_${id}">${ent}${id === 'Z' ? `<label class="chk"><input type="checkbox" id="fRecZ" ${d?.recargaZ ? 'checked' : ''}>Recarga hoy</label>` : ''}<div class="ayuda" id="fa_${id}"></div></td>`;
       }
     }
     h += '</tr>';
@@ -173,10 +174,14 @@ function renderForm(fsel) {
 }
 function leerForm() {
   const v = {}, mal = [];
-  for (const c of CAMPOS) { const x = num($('f_' + c.id).value); if (Number.isNaN(x)) mal.push(c.id); v[c.id] = x; }
+  const vtxt = {}, avH = {};
+  for (const c of CAMPOS) {
+    if (c.tipo === 'horas') { const r = leerHoras($('f_' + c.id).value); v[c.id] = r ? (Number.isNaN(r.valor) ? null : r.valor) : null; vtxt[c.id] = r ? r.txt : null; if (r && Number.isNaN(r.valor)) mal.push(c.id); if (r?.aviso) avH[c.id] = r.aviso; continue; }
+    const x = num($('f_' + c.id).value); if (Number.isNaN(x)) mal.push(c.id); v[c.id] = x;
+  }
   const a = num($('fDA').value), b = num($('fDD').value);
   if (Number.isNaN(a) || Number.isNaN(b)) mal.push('desc');
-  return { fecha: $('fFecha').value, v, desc: { antes: Number.isNaN(a) ? null : a, despues: Number.isNaN(b) ? null : b }, recargaZ: $('fRecZ').checked, mal };
+  return { fecha: $('fFecha').value, v, vtxt, avH, desc: { antes: Number.isNaN(a) ? null : a, despues: Number.isNaN(b) ? null : b }, recargaZ: $('fRecZ').checked, mal };
 }
 function revisarForm() {
   const l = leerForm();
@@ -184,6 +189,7 @@ function revisarForm() {
   if (l.desc.antes === null && l.desc.despues === null) delete lv.desc;
   const av = validar(lv, id => previo(l.fecha, id), CAMPOS);
   for (const id of l.mal) av[id] = 'Número no válido';
+  for (const [id, t] of Object.entries(l.avH)) av[id] = t;
   for (const id of ORDEN_HOJA) {
     const box = $('fc_' + id), a = $('fa_' + id); if (!box) continue;
     const c = porId[id] || CAMPOS.find(x => x.id === id);
@@ -191,8 +197,10 @@ function revisarForm() {
     box.classList.toggle('am', !!av[id]);
     if (av[id]) a.textContent = '⚠ ' + av[id];
     else if (p) {
-      const x = l.v[id]; let t = `Ant.: ${nfmt(p.valor)} (${fFmt(p.fecha).slice(0, 5)})`;
+      const x = l.v[id], hrs = c.tipo === 'horas';
+      let t = `Ant.: ${hrs ? fmtHoras(p.valor) : nfmt(p.valor)} (${fFmt(p.fecha).slice(0, 5)})`;
       if (esNum(x) && c.tipo === 'acum') t += ` · +${nfmt(Math.round((x - p.valor) * 1000) / 1000)}`;
+      if (esNum(x) && hrs) t += ` · +${fmtHoras(x - p.valor)}`;
       a.textContent = t;
     } else a.textContent = '';
   }
@@ -210,6 +218,7 @@ async function cambiarFecha(f) {
 }
 $('fFecha').onchange = () => cambiarFecha($('fFecha').value);
 $('hojaT').addEventListener('input', revisarForm);
+$('hojaT').addEventListener('focusout', e => { const id = e.target.id?.slice(2); if (porId[id]?.tipo === 'horas') { const r = leerHoras(e.target.value); if (r && !Number.isNaN(r.valor)) e.target.value = r.txt; } });
 $('hojaT').addEventListener('change', e => { if (e.target.id === 'fRecZ') revisarForm(); });
 $('bLimpiar').onclick = () => { const f = $('fFecha').value; const keep = cache[f]; delete cache[f]; renderForm(f); cache[f] = keep; revisarForm(); };
 $('bGuardar').onclick = async () => {
@@ -221,7 +230,7 @@ $('bGuardar').onclick = async () => {
   const av = revisarForm(); const n = Object.keys(av).length;
   if (n && !(await confirmar(`<h3 style="margin-top:0;color:var(--blue)">Hay ${n} valor${n > 1 ? 'es' : ''} destacado${n > 1 ? 's' : ''}</h3><div class="aviso warn"><ul>${Object.entries(av).map(([k, t]) => `<li><b>${esc(porId[k]?.xl || (k === 'desc' ? 'DESCARGAS GAS LT' : k))}</b>: ${esc(t)}</li>`).join('')}</ul></div><p>Compruebe la lectura. Si es correcta, guárdela: quedará marcada en amarillo para el supervisor.</p>`))) return;
   const avisos = {}; for (const c of CAMPOS) avisos[c.id] = av[c.id] || null; avisos.desc = av.desc || null;
-  const doc = { f: l.fecha, v: l.v, desc: l.desc, recargaZ: l.recargaZ, avisos,
+  const doc = { f: l.fecha, v: l.v, vtxt: l.vtxt, desc: l.desc, recargaZ: l.recargaZ, avisos,
     extra: { hora: $('fHora').value, resp: $('fResp').value.trim() }, por: usuario.email, ts: new Date().toISOString(), app: VERSION };
   $('bGuardar').disabled = true;
   try {
@@ -246,7 +255,7 @@ async function verHistorial() {
     const f = `${mes}-${String(d).padStart(2, '0')}`, x = cache[f];
     if (x?.por || x?.origen) nl++; else if (!esDomingo(f) && f <= hoy()) faltan.push(d);
     h += `<tr class="${esDomingo(f) ? 'dom' : ''} ${x ? 'clic' : ''}" data-f="${f}"><td>${d} ${diaSem(f).slice(0, 2)}</td>`;
-    for (const c of cols) { const a = x?.avisos?.[c.id]; if (a) na++; h += `<td class="${a ? 'am' : ''}" ${a ? `title="${esc(a)}"` : ''}>${nfmt(x?.v?.[c.id])}</td>`; }
+    for (const c of cols) { const a = x?.avisos?.[c.id]; if (a) na++; h += `<td class="${a ? 'am' : ''}" ${a ? `title="${esc(a)}"` : ''}>${c.tipo === 'horas' ? esc(x?.vtxt?.[c.id] || fmtHoras(x?.v?.[c.id])) : nfmt(x?.v?.[c.id])}</td>`; }
     h += `<td>${esc(x?.extra?.resp || (x?.origen === 'importado' ? 'importado' : ''))}</td></tr>`;
   }
   $('hTabla').innerHTML = h + '</table>';

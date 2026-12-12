@@ -88,7 +88,7 @@ export function consumosDiarios(id, docs, desde, hasta) {
     let c = null;
     if (def.tipo === 'diario' || def.tipo === 'litros' || def.tipo === 'info') c = x;
     else if (prev) {
-      if (def.tipo === 'acum') c = x - prev.v;
+      if (def.tipo === 'acum' || def.tipo === 'horas') c = x - prev.v;
       else if (def.tipo === 'nivelG') c = prev.v - x + (tieneDesc(docs[f]) ? docs[f].desc.despues - docs[f].desc.antes : 0);
       else if (def.tipo === 'nivelZ') c = prev.v - x >= 0 ? prev.v - x : null; // subida = recarga (cantidad desconocida)
     }

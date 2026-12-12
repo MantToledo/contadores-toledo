@@ -32,14 +32,15 @@ export const CAMPOS = [
   { id: 'Y',  xl: 'LTR. AGUA CALDERA', et: 'Agua calderas LT (Spirax)', ud: '', tipo: 'acum', lim: 45, p50: 13.8, dec: 2 },
   { id: 'Q',  xl: 'HORAS CENTRIFUGA DEPURADORA', et: 'Centrífuga HAUS', ud: 'h', tipo: 'acum', lim: 62, p50: 18 },
   // Informativos de la hoja de papel (no se escriben en "contadores")
-  { id: 'hcam', xl: 'CONSUMO HORAS CAMARA DE MADURACION LG', et: 'Horas cámara maduración LG', ud: 'h', tipo: 'info' },
+  // Contador horario (se escribe hhhhh:mm)
+  { id: 'hcam', xl: 'CONSUMO HORAS CAMARA DE MADURACION LG', et: 'Horas cámara maduración LG', ud: 'h:mm', tipo: 'horas', lim: 24, dom: true },
+  { id: 'R',  xl: 'CONSUMO AGUA DEPURADORA (m3)', et: 'Consumo agua depuradora', ud: 'm³', tipo: 'acum', lim: 80, dec: 2 },
   { id: 'tTr', xl: 'TEMPERATURA AGUA TRATADA', et: 'Temperatura agua tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
   { id: 'tNo', xl: 'TEMPERATURA AGUA NO TRATADA', et: 'Temperatura agua no tratada', ud: '°C', tipo: 'info', min: 0, max: 60, dec: 1 },
 ];
 
 // Campos del sistema (los rellena el supervisor; no están en la hoja de papel)
 export const SISTEMA = [
-  { id: 'R',  et: 'Aporte agua depuradora', ud: 'm³', tipo: 'acum', lim: 80, dom: true },
   { id: 'S',  et: 'Agua pozo condensador', ud: 'L', tipo: 'litros', lim: 60000, dom: true },
   { id: 'T',  et: 'Agua polisher condensador', ud: 'L', tipo: 'litros', lim: 65000, dom: true },
   { id: 'V',  et: 'Agua red caldera', ud: 'L', tipo: 'litros', lim: 9000, dom: true },
@@ -56,7 +57,7 @@ export const SISTEMA = [
 
 
 // Orden de filas de la hoja de papel «CONTADORES_Formato.xlsx» (pestaña DATOS (2)); 'desc' = DESCARGAS GAS LT
-export const ORDEN_HOJA = ['B','C','D','E','G','desc','H','F','I','J','K','L','M','N','O','P','Z','AA','AB','AC','AD','hcam','Y','Q','tTr','tNo'];
+export const ORDEN_HOJA = ['B','C','D','E','G','desc','H','F','I','J','K','L','M','N','O','P','Z','AA','AB','AC','AD','hcam','R','Y','Q','tTr','tNo'];
 export const DUENO = 'digoandrada@icloud.com'; // supervisor permanente: no se puede quitar
 
 export const TODOS = [...CAMPOS, ...SISTEMA];
@@ -100,11 +101,11 @@ export function validar(lect, prev, lista = TODOS) {
     const p = prev(c.id);
     if (!p) continue;
     const dias = diasLab(p.fecha, lect.fecha, !!c.dom);
-    if (c.tipo === 'acum') {
+    if (c.tipo === 'acum' || c.tipo === 'horas') {
       const d = x - p.valor;
       if (d < 0) av[c.id] = `Menor que la lectura anterior (${fmt(p.valor)} el ${p.fecha.split('-').reverse().join('/')})`;
       else if (d > c.lim * dias) av[c.id] = `Incremento ${fmt(d)} superior al máximo esperado (${fmt(c.lim * dias, 0)} en ${dias} día${dias > 1 ? 's' : ''})`;
-      if (!av[c.id] && p.valor > 50 && (x > p.valor * 3)) av[c.id] = 'Posible error de dígitos o de coma decimal';
+      if (!av[c.id] && c.tipo === 'acum' && p.valor > 50 && (x > p.valor * 3)) av[c.id] = 'Posible error de dígitos o de coma decimal';
     } else if (c.tipo === 'nivelG') {
       if (x > 100) { av[c.id] = 'El porcentaje no puede superar 100'; continue; }
       const a = lect.desc?.antes, b = lect.desc?.despues;
@@ -135,4 +136,20 @@ export function validar(lect, prev, lista = TODOS) {
 export function consumoGas(gPrev, g, desc) {
   if (typeof desc?.antes === 'number' && typeof desc?.despues === 'number') return (gPrev - desc.antes) + (desc.despues - g);
   return gPrev - g;
+}
+
+// ---------- contador horario hhhhh:mm ----------
+// Acepta "10708:32", "10708,32", "10708.32" o "10708". Devuelve { txt, valor (horas decimales), aviso } o null si vacío.
+export function leerHoras(s) {
+  s = String(s ?? '').trim().replace(/\s/g, '');
+  if (!s) return null;
+  const m = /^(\d+)(?:[:.,](\d{1,2}))?$/.exec(s);
+  if (!m) return { txt: s, valor: NaN, aviso: 'Formato horas:minutos no válido (ej. 10708:32)' };
+  const h = +m[1], mi = m[2] === undefined ? 0 : +m[2];
+  return { txt: `${h}:${String(mi).padStart(2, '0')}`, valor: h + mi / 60, aviso: mi > 59 ? `Minutos = ${mi} (más de 59): revise la lectura` : null };
+}
+export function fmtHoras(v) {
+  if (typeof v !== 'number' || !isFinite(v)) return '';
+  const h = Math.floor(v + 1e-9), mi = Math.round((v - h) * 60);
+  return mi === 60 ? `${h + 1}:00` : `${h}:${String(mi).padStart(2, '0')}`;
 }

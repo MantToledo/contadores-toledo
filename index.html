@@ -236,6 +236,18 @@ main#vSup{max-width:900px}
 </div>
 
 <div id="modal" class="modal hidden"><div id="modalC"></div></div>
+<div id="errCarga" class="hidden" style="max-width:600px;margin:30px auto;padding:0 16px">
+  <div class="aviso err"><b>La aplicación no ha podido cargarse.</b><br><span id="errTxt"></span></div>
+  <button class="btn btn-primary" onclick="limpiarYRecargar()">Borrar caché y recargar</button>
+</div>
+<script>
+// Si un archivo falla (versión mezclada, config.js con error…), se muestra el motivo en lugar de una pantalla en blanco
+function mostrarErrCarga(t){var e=document.getElementById('errCarga');if(!e)return;document.getElementById('errTxt').textContent=t||'';e.classList.remove('hidden');}
+window.addEventListener('error',function(ev){var t=(ev.message||'')+(ev.filename?' ('+ev.filename.split('/').pop()+')':'');if(t.trim())mostrarErrCarga(t);},true);
+window.addEventListener('unhandledrejection',function(ev){var r=ev.reason;if(r&&/import|module|export|fetch dynamically/i.test(String(r.message||r)))mostrarErrCarga(String(r.message||r));});
+setTimeout(function(){var a=document.getElementById('vLogin'),b=document.getElementById('vApp');if(a&&b&&a.classList.contains('hidden')&&b.classList.contains('hidden'))mostrarErrCarga('La aplicación no ha respondido. Puede ser una versión mezclada en la caché del navegador.');},12000);
+function limpiarYRecargar(){var p=[];if('caches' in window)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x);}));}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister();}));}));Promise.all(p).then(function(){location.reload(true);});}
+</script>
 <script src="jszip.min.js"></script>
 <script type="module" src="app.js"></script>
 </body>
